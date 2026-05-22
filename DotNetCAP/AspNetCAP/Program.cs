@@ -17,7 +17,7 @@ public class Program
         //DI容器中注册CAP服务，至少要配置一个存储和一个传输器，示例使用内存存储和内存消息队列，适用于测试和开发环境，不建议在生产环境使用
         builder.Services.AddCap(config =>
         {
-            config.UseInMemoryStorage();
+            config.UseInMemoryStorage(); // 内存中的发送成功消息，CAP将会每5分钟进行一次清理
             config.UseInMemoryMessageQueue();
 
             // 各配置参数：
@@ -68,8 +68,17 @@ public class Program
             // EnablePublishParallelSend：默认值：false，默认情况下，发送的消息都先放置到内存同一个Channel中，然后线性处理。 如果设置为 true，则发送消息的任务将由.NET线程池并行处理，这会大大提高发送的速度
         }).AddSubscribeFilter<MyCapFilter>();// 配置过滤器（目前不支持添加多个过滤器），过滤器的生命周期为Scoped
 
-        //注册自定义序列化
-        builder.Services.AddSingleton<ISerializer, MySerializer>();
+        builder.Services.AddSingleton<EventSubscriber>();
+
+        // 若需要集成OpenTelemetry，安装nuget包DotNetCore.Cap.OpenTelemetry，如下伪代码注册
+        // builder.Services.AddOpenTelemetryTracing((builder) => builder
+        //     .AddAspNetCoreInstrumentation()
+        //     .AddCapInstrumentation()    // <-- 添加这行
+        //     .AddZipkinExporter()
+        // );
+
+        // 注册自定义序列化
+        // builder.Services.AddSingleton<ISerializer, MySerializer>();
 
         var app = builder.Build();
 
@@ -163,7 +172,39 @@ public class Program
 
         app.Run();
     }
+}
 
+/// <summary>
+/// 自定义过滤器
+/// 如果想终止订阅者方法执行，可以在OnSubscribeExecutingAsync中抛出异常，并且在OnSubscribeExceptionAsync中选择忽略该异常，通过在ExceptionContext中设置context.ExceptionHandled = true来忽略异常
+/// </summary>
+public class MyCapFilter : SubscribeFilter
+{
+    public override Task OnSubscribeExecutingAsync(ExecutingContext context)
+    {
+        // 订阅方法执行前
+        return Task.CompletedTask;
+    }
+
+    public override Task OnSubscribeExecutedAsync(ExecutedContext context)
+    {
+        // 订阅方法执行后
+        return Task.CompletedTask;
+    }
+
+    public override Task OnSubscribeExceptionAsync(ExceptionContext context)
+    {
+        // 订阅方法执行异常
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// 处理消息类
+/// 继承ICapSubscribe接口，并在DI中注册为Singleton
+/// </summary>
+public class EventSubscriber : ICapSubscribe
+{
     /// <summary>
     /// 处理消息
     /// 使用[CapSubscribe]特性标记订阅方法，参数：
@@ -190,7 +231,7 @@ public class Program
     /// 本设置只对新消息生效，重试的消息不受并行度限制。
     /// </summary>
     [CapSubscribe("test.show.time")]
-    public void ReceiveMessage(DateTime time)
+    public void ReceiveMessage(DateTimeOffset time)
     {
         Console.WriteLine("message time is:" + time);
     }
@@ -199,7 +240,7 @@ public class Program
     /// 处理包含头信息的消息
     /// </summary>
     [CapSubscribe("test.show.time")]
-    public void ReceiveMessage(DateTime time, [FromCap] CapHeader header)
+    public void ReceiveMessage(DateTimeOffset time, [FromCap] CapHeader header)
     {
         Console.WriteLine("message time is:" + time);
         Console.WriteLine("message firset header :" + header["my.header.first"]);
@@ -246,31 +287,6 @@ public class Program
         }
 
         return new { OrderId = orderId, IsSuccess = true };
-    }
-}
-
-/// <summary>
-/// 自定义过滤器
-/// 如果想终止订阅者方法执行，可以在OnSubscribeExecutingAsync中抛出异常，并且在OnSubscribeExceptionAsync中选择忽略该异常，通过在ExceptionContext中设置context.ExceptionHandled = true来忽略异常
-/// </summary>
-public class MyCapFilter : SubscribeFilter
-{
-    public override Task OnSubscribeExecutingAsync(ExecutingContext context)
-    {
-        // 订阅方法执行前
-        return Task.CompletedTask;
-    }
-
-    public override Task OnSubscribeExecutedAsync(ExecutedContext context)
-    {
-        // 订阅方法执行后
-        return Task.CompletedTask;
-    }
-
-    public override Task OnSubscribeExceptionAsync(ExceptionContext context)
-    {
-        // 订阅方法执行异常
-        return Task.CompletedTask;
     }
 }
 

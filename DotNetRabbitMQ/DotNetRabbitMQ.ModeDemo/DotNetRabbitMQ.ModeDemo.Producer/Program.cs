@@ -13,6 +13,7 @@ class Program
         #region 简单模式 & 工作队列模式
         // 简单模式：点对点基础通信，包含三个核心角色：生产者、消费者和消息队列。生产者将消息发送到指定队列，消费者从同一队列中拉取消息，每条消息仅能被消费一次。适用于单个消费者顺序处理消息。（如果消费者处理速度较慢，消息会在队列中堆积，建议根据业务量合理设置队列的消息TTL和最大长度）
         // 工作队列模式：在简单模式基础上引入多个消费者，队列中的消息会根据轮询策略自动分发给不同的消费者，每个消费者接收到的消息互不相同。适用于多个消费者并行处理消息。
+        // 这两个模式实质仍然会发送到交换机，只是会被发送到RabbitMQ的默认交换机，它会根据队列名称进行消息推送
         using (var conn = await RabbitMQHelper.GetConnectionAsync())
         {
             using (var channel = await conn.CreateChannelAsync())
@@ -230,6 +231,20 @@ class Program
         //        Console.WriteLine("Publish succeed.");
         //    }
         //}
+        #endregion
+
+        #region 总结
+        // 所有Exchange类型，都有可能把一个消息路由到多个队列（即将消息复制n份，推送到多个队列），区别只是匹配规则不同：
+        // direct：精确匹配RoutingKey，符合的队列都推送
+        // fanout：忽略RoutingKey，只要绑定的队列都推送
+        // topic：模糊匹配RoutingKey，符合的队列都推送
+        // 可以理解为：for queue in bindings:
+        //              if binding.match(message):
+        //                  route(queue)
+
+        // 相对的，竞争消费（即只有一个消费者收到的情况）：一个队列多个消费者
+
+        // 因此，RabbitMQ的设计本质上就是一发多收
         #endregion
 
         Console.ReadLine();
