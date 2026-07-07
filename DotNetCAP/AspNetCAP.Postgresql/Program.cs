@@ -15,6 +15,7 @@ public class Program
         builder.Services.AddCap(config =>
         {
             config.UseInMemoryMessageQueue();
+            // UseEntityFramework<XXXDbContext>(); //使用EFCore存储消息表
             config.UsePostgreSql(options =>
             {
                 // 连接字符串，无需填写数据库名称，CAP会自动创建一个默认的数据库

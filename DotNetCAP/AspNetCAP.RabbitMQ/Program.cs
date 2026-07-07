@@ -31,7 +31,7 @@ public class Program
                 // Port：端口，默认-1
                 options.Port = 5672;
 
-                // ExchangeName：CAP默认交换机名称，默认cap.default.topic
+                // ExchangeName：CAP默认交换机名称，默认cap.default.router
 
                 // QueueArguments：队列额外参数x-arguments，默认为不设置
 
