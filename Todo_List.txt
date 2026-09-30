@@ -1,1 +1,2 @@
 1.Upgrade to .Net8
+2.aspire with docker compose & k8s(Establish a .slnx solution independently)

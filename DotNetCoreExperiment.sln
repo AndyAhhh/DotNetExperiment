@@ -274,6 +274,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspNetAspire.ServiceDefault
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspNetAspire.Tests", "AspNetAspire\AspNetAspire.Tests\AspNetAspire.Tests.csproj", "{7EF617AE-F688-1D22-60A3-0F94F6F4B3C2}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspNetAspire.CustomResource", "AspNetAspire\AspNetAspire.CustomResource\AspNetAspire.CustomResource.csproj", "{8BEF197D-4CAF-477D-A17A-8835C5ECB14E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspNetAspire.Api", "AspNetAspire\AspNetAspire.Api\AspNetAspire.Api.csproj", "{FD074569-A363-459F-DB00-E211B112789A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -628,6 +632,14 @@ Global
 		{7EF617AE-F688-1D22-60A3-0F94F6F4B3C2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7EF617AE-F688-1D22-60A3-0F94F6F4B3C2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7EF617AE-F688-1D22-60A3-0F94F6F4B3C2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8BEF197D-4CAF-477D-A17A-8835C5ECB14E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8BEF197D-4CAF-477D-A17A-8835C5ECB14E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8BEF197D-4CAF-477D-A17A-8835C5ECB14E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8BEF197D-4CAF-477D-A17A-8835C5ECB14E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FD074569-A363-459F-DB00-E211B112789A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FD074569-A363-459F-DB00-E211B112789A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FD074569-A363-459F-DB00-E211B112789A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FD074569-A363-459F-DB00-E211B112789A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -717,6 +729,8 @@ Global
 		{EC046D71-D66E-6DA7-0D25-0D2635F2EF58} = {4B9B6E81-3068-4355-A751-DD080C9012BE}
 		{A2270A31-09D0-F331-AB54-CBA4DBF84CEA} = {4B9B6E81-3068-4355-A751-DD080C9012BE}
 		{7EF617AE-F688-1D22-60A3-0F94F6F4B3C2} = {4B9B6E81-3068-4355-A751-DD080C9012BE}
+		{8BEF197D-4CAF-477D-A17A-8835C5ECB14E} = {4B9B6E81-3068-4355-A751-DD080C9012BE}
+		{FD074569-A363-459F-DB00-E211B112789A} = {4B9B6E81-3068-4355-A751-DD080C9012BE}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {2A6B72B4-0A0E-4CB4-8C72-65FA2178875B}
