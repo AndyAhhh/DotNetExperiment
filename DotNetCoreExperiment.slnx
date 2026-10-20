@@ -1,0 +1,169 @@
+<Solution>
+  <Folder Name="/AspNetAspire/">
+    <Project Path="AspNetAspire/AspNetAspire.Api/AspNetAspire.Api.csproj" />
+    <Project Path="AspNetAspire/AspNetAspire.AppHost/AspNetAspire.AppHost.csproj" />
+    <Project Path="AspNetAspire/AspNetAspire.CustomResource/AspNetAspire.CustomResource.csproj" />
+    <Project Path="AspNetAspire/AspNetAspire.ServiceDefaults/AspNetAspire.ServiceDefaults.csproj" />
+    <Project Path="AspNetAspire/AspNetAspire.Tests/AspNetAspire.Tests.csproj" />
+  </Folder>
+  <Folder Name="/AspNetAuth/">
+    <Project Path="AspNetAuth/AspNetAuth.AuthenticationAndAuthorization/AspNetAuth.AuthenticationAndAuthorization.csproj" />
+    <Project Path="AspNetAuth/AspNetAuth.CustomAuthenticationScheme/AspNetAuth.CustomAuthenticationScheme.csproj" />
+    <Project Path="AspNetAuth/AspNetAuth.CustomAuthorizationPolicy/AspNetAuth.CustomAuthorizationPolicy.csproj" />
+    <Project Path="AspNetAuth/AspNetAuth.Identity/AspNetAuth.Identity.csproj" />
+    <Project Path="AspNetAuth/AspNetAuth.MultipleAuthenticationSchemes/AspNetAuth.MultipleAuthenticationSchemes.csproj" />
+  </Folder>
+  <Folder Name="/AspNetAuth/AspNetAuth.SSO/">
+    <Project Path="AspNetAuth/AspNetAuth.SSO/AspNetAuth.SSO.AuthorizationServer/AspNetAuth.SSO.AuthorizationServer.csproj" />
+    <Project Path="AspNetAuth/AspNetAuth.SSO/AspNetAuth.SSO.WebApi1/AspNetAuth.SSO.WebApi1.csproj" />
+  </Folder>
+  <Folder Name="/AspNetDistributedLocks/">
+    <Project Path="AspNetDistributedLocks/DatabaseDistributedLock/DatabaseDistributedLock.csproj" />
+    <Project Path="AspNetDistributedLocks/RedisDistributedLock/RedisDistributedLock.csproj" />
+  </Folder>
+  <Folder Name="/AspNetProxy/">
+    <Project Path="AspNetProxy/AspNetApp/AspNetApp.csproj" />
+    <Project Path="AspNetProxy/AspNetProxy/AspNetProxy.csproj" />
+  </Folder>
+  <Folder Name="/AspNetVersioning/">
+    <Project Path="AspNetVersioning/AspNetApiVersioning/AspNetApiVersioning.csproj" />
+    <Project Path="AspNetVersioning/AspNetMvcVersiong/AspNetMvcVersiong.csproj" />
+  </Folder>
+  <Folder Name="/AspNetWebApiClient/">
+    <Project Path="AspNetWebApiClient/AspNetWebApiClient/AspNetWebApiClient.csproj" />
+    <Project Path="AspNetWebApiClient/AspNetWebApiServer/AspNetWebApiServer.csproj" />
+    <Project Path="AspNetWebApiClient/Lib/Lib.csproj" />
+  </Folder>
+  <Folder Name="/DotNetAccessMySql/">
+    <Project Path="DotNetAccessMySql/AspNetAccessMySql.CodeFirst/AspNetAccessMySql.CodeFirst.csproj" />
+    <Project Path="DotNetAccessMySql/DotNetAccessMySql.CodeFirst/DotNetAccessMySql.CodeFirst.csproj" />
+  </Folder>
+  <Folder Name="/DotNetAI/">
+    <Project Path="DotNetAI/DotNetAI.SemanticKernel/DotNetAI.SemanticKernel.csproj" />
+    <Project Path="DotNetAI/DotNetAI.SemanticKernelAgent/DotNetAI.SemanticKernelAgent.csproj" />
+    <Project Path="DotNetAI/DotNetAI.SemanticKernelAgentOrchestration/DotNetAI.SemanticKernelAgentOrchestration.csproj" />
+    <Project Path="DotNetAI/DotNetAI.SemanticKernelProcess/DotNetAI.SemanticKernelProcess.csproj" />
+    <Project Path="DotNetAI/DotNetAI.SemanticKernelRAG/DotNetAI.SemanticKernelRAG.csproj" />
+    <Project Path="DotNetAI/DotNetAI.SemanticKernelVector/DotNetAI.SemanticKernelVector.csproj" />
+  </Folder>
+  <Folder Name="/DotNetCAP/">
+    <Project Path="DotNetCAP/AspNetCAP.Postgresql/AspNetCAP.Postgresql.csproj" />
+    <Project Path="DotNetCAP/AspNetCAP.RabbitMQ/AspNetCAP.RabbitMQ.csproj" />
+    <Project Path="DotNetCAP/AspNetCAP/AspNetCAP.csproj" />
+  </Folder>
+  <Folder Name="/DotNetElasticsearch/">
+    <Project Path="DotNetElasticsearch/DotNetElasticsearch.BasicDemo/DotNetElasticsearch.BasicDemo.csproj" />
+  </Folder>
+  <Folder Name="/DotNetFiles/">
+    <File Path="DotNetFiles/README.md" />
+  </Folder>
+  <Folder Name="/DotNetGrpc/">
+    <Project Path="DotNetGrpc/DotNetGrpc.Client/DotNetGrpc.Client.csproj" />
+    <Project Path="DotNetGrpc/DotNetGrpc.Server/DotNetGrpc.Server.csproj" />
+  </Folder>
+  <Folder Name="/DotNetHook/" />
+  <Folder Name="/DotNetHook/DotNetHook.Cracking/">
+    <Project Path="DotNetHook/DotNetHook.Cracking/DotNetClass/DotNetClass.csproj" />
+    <Project Path="DotNetHook/DotNetHook.Cracking/DotNetHarmony/DotNetHarmony.csproj" />
+  </Folder>
+  <Folder Name="/DotNetHook/DotNetHook.Injecting/">
+    <Project Path="DotNetHook/DotNetHook.Injecting/DotNetApp/DotNetApp.csproj" />
+    <Project Path="DotNetHook/DotNetHook.Injecting/DotNetHarmony/DotNetHarmony.csproj" />
+  </Folder>
+  <Folder Name="/DotNetKafka/">
+    <Project Path="DotNetKafka/DotNetKafka.Consumer/DotNetKafka.Consumer.csproj" />
+    <Project Path="DotNetKafka/DotNetKafka.Producer/DotNetKafka.Producer.csproj" />
+  </Folder>
+  <Folder Name="/DotNetNamingConflicts/">
+    <Project Path="DotNetNamingConflicts/DotNetNamingConflicts.Lib1/DotNetNamingConflicts.Lib1.csproj" />
+    <Project Path="DotNetNamingConflicts/DotNetNamingConflicts.Lib2/DotNetNamingConflicts.Lib2.csproj" />
+    <Project Path="DotNetNamingConflicts/DotNetNamingConflicts.Project/DotNetNamingConflicts.Project.csproj" />
+  </Folder>
+  <Folder Name="/DotNetOpenTelemetry/">
+    <Project Path="DotNetOpenTelemetry/DotNetOpenTelemetry.Console/DotNetOpenTelemetry.Console.csproj" />
+    <Project Path="DotNetOpenTelemetry/DotNetOpenTelemetry.Web/DotNetOpenTelemetry.Web.csproj" />
+  </Folder>
+  <Folder Name="/DotNetOpenTelemetry/DotNetOpenTelemetry.Microservice/">
+    <Project Path="DotNetOpenTelemetry/DotNetOpenTelemetry.Microservice/DotNetOpenTelemetry.Microservice.Grpc3ToRabbitMQ4/DotNetOpenTelemetry.Microservice.Grpc3ToRabbitMQ4.csproj" />
+    <Project Path="DotNetOpenTelemetry/DotNetOpenTelemetry.Microservice/DotNetOpenTelemetry.Microservice.RabbitMQ4/DotNetOpenTelemetry.Microservice.RabbitMQ4.csproj" />
+    <Project Path="DotNetOpenTelemetry/DotNetOpenTelemetry.Microservice/DotNetOpenTelemetry.Microservice.WebApi1ToWebApi2/DotNetOpenTelemetry.Microservice.WebApi1ToWebApi2.csproj" />
+    <Project Path="DotNetOpenTelemetry/DotNetOpenTelemetry.Microservice/DotNetOpenTelemetry.Microservice.WebApi2ToGrpc3/DotNetOpenTelemetry.Microservice.WebApi2ToGrpc3.csproj" />
+  </Folder>
+  <Folder Name="/DotNetPlugins/">
+    <File Path="DotNetPlugins/plugin.targets" />
+    <Project Path="DotNetPlugins/DotNetPlugins.Master/DotNetPlugins.Master.csproj" />
+    <Project Path="DotNetPlugins/DotNetPlugins.Plugin1/DotNetPlugins.Plugin1.csproj" />
+    <Project Path="DotNetPlugins/DotNetPlugins.PluginBase/DotNetPlugins.PluginBase.csproj" />
+  </Folder>
+  <Folder Name="/DotNetQuartz/">
+    <Project Path="DotNetQuartz/DotNetQuartz.BasicDemo/DotNetQuartz.BasicDemo.csproj" />
+  </Folder>
+  <Folder Name="/DotNetRabbitMQ/" />
+  <Folder Name="/DotNetRabbitMQ/DotNetRabbitMQ.ModeDemo/">
+    <Project Path="DotNetRabbitMQ/DotNetRabbitMQ.ModeDemo/DotNetRabbitMQ.ModeDemo.Consumer/DotNetRabbitMQ.ModeDemo.Consumer.csproj" />
+    <Project Path="DotNetRabbitMQ/DotNetRabbitMQ.ModeDemo/DotNetRabbitMQ.ModeDemo.Producer/DotNetRabbitMQ.ModeDemo.Producer.csproj" />
+    <Project Path="DotNetRabbitMQ/DotNetRabbitMQ.ModeDemo/DotNetRabbitMQ.ModeDemo.Utils/DotNetRabbitMQ.ModeDemo.Utils.csproj" />
+  </Folder>
+  <Folder Name="/DotNetRoslyn/">
+    <Project Path="DotNetRoslyn/DotNetRoslyn.AuxiliaryProject/DotNetRoslyn.AuxiliaryProject.csproj" />
+  </Folder>
+  <Folder Name="/DotNetRoslyn/DotNetRoslyn.Analyzer/">
+    <File Path="DotNetRoslyn/DotNetRoslyn.Analyzer/DotNetRoslyn.Analyzer.Demo/README.md" />
+    <Project Path="DotNetRoslyn/DotNetRoslyn.Analyzer/DotNetRoslyn.Analyzer.Demo/DotNetRoslyn.Analyzer.Demo.CodeFixes/DotNetRoslyn.Analyzer.Demo.CodeFixes.csproj" />
+    <Project Path="DotNetRoslyn/DotNetRoslyn.Analyzer/DotNetRoslyn.Analyzer.Demo/DotNetRoslyn.Analyzer.Demo.Package/DotNetRoslyn.Analyzer.Demo.Package.csproj" />
+    <Project Path="DotNetRoslyn/DotNetRoslyn.Analyzer/DotNetRoslyn.Analyzer.Demo/DotNetRoslyn.Analyzer.Demo.Test/DotNetRoslyn.Analyzer.Demo.Test.csproj" />
+    <Project Path="DotNetRoslyn/DotNetRoslyn.Analyzer/DotNetRoslyn.Analyzer.Demo/DotNetRoslyn.Analyzer.Demo.Vsix/DotNetRoslyn.Analyzer.Demo.Vsix.csproj" />
+    <Project Path="DotNetRoslyn/DotNetRoslyn.Analyzer/DotNetRoslyn.Analyzer.Demo/DotNetRoslyn.Analyzer.Demo/DotNetRoslyn.Analyzer.Demo.csproj" />
+  </Folder>
+  <Folder Name="/DotNetSocket/">
+    <Project Path="DotNetSocket/DotNetSocketClient/DotNetSocketClient.csproj" />
+    <Project Path="DotNetSocket/DotNetSocketServer/DotNetSocketServer.csproj" />
+  </Folder>
+  <Folder Name="/DotNetTemplate/">
+    <File Path="DotNetTemplate/AdatumCorporation.Utility.Templates.csproj" />
+    <File Path="DotNetTemplate/README.md" />
+  </Folder>
+  <Folder Name="/DotNetTemplate/content/" />
+  <Folder Name="/DotNetTemplate/content/SampleTemplate/">
+    <File Path="DotNetTemplate/content/SampleTemplate/placeholder.txt" />
+  </Folder>
+  <Folder Name="/DotNetTemplate/DotNetTemplate.Item/">
+    <File Path="DotNetTemplate/DotNetTemplate.Item/StringExtensions.cs" />
+  </Folder>
+  <Folder Name="/DotNetTemplate/DotNetTemplate.Item/.template.config/">
+    <File Path="DotNetTemplate/DotNetTemplate.Item/.template.config/template.json" />
+  </Folder>
+  <Folder Name="/DotNetTemplate/DotNetTemplate.Project/">
+    <Project Path="DotNetTemplate/DocNetTemplate.Project/DotNetTemplate.Project.Demo/DotNetTemplate.Project.Demo.csproj" />
+  </Folder>
+  <Folder Name="/DotNetTemplate/DotNetTemplate.Project/.template.config/">
+    <File Path="DotNetTemplate/DocNetTemplate.Project/.template.config/template.json" />
+  </Folder>
+  <Folder Name="/DotNetWebSocket/">
+    <Project Path="DotNetWebSocket/AspNetSignalR/AspNetSignalR.csproj" />
+    <Project Path="DotNetWebSocket/DotNetWebSocketClient/DotNetWebSocketClient.csproj" />
+    <Project Path="DotNetWebSocket/DotNetWebSocketServer/DotNetWebSocketServer.csproj" />
+  </Folder>
+  <Folder Name="/DotNetXUnit/">
+    <Project Path="DotNetXUnit/DotnetWiremockDemo/DotnetWiremockDemo.csproj" />
+    <Project Path="DotNetXUnit/MyAspNet.IntegrationTesting/MyAspNet.IntegrationTesting.csproj" />
+    <Project Path="DotNetXUnit/MyAspNet/MyAspNet.csproj" />
+    <Project Path="DotNetXUnit/MyLib.Tests/MyLib.Tests.csproj" />
+    <Project Path="DotNetXUnit/MyLib/MyLib.csproj" />
+  </Folder>
+  <Project Path="AspNetAccessMongoDB/AspNetAccessMongoDB.csproj" />
+  <Project Path="AspNetEasyCaching/AspNetEasyCaching.csproj" />
+  <Project Path="AspNetMediatR/AspNetMediatR.csproj" />
+  <Project Path="AspNetObjectPool/AspNetObjectPool.csproj" />
+  <Project Path="AspNetRateLimiting/AspNetRateLimiting.csproj" />
+  <Project Path="AspNetShardingCore/AspNetShardingCore.csproj" />
+  <Project Path="DotNetAes/DotNetAes.csproj" />
+  <Project Path="DotNetBenchmark/DotNetBenchmark.csproj" />
+  <Project Path="DotNetChannel/DotNetChannel.csproj" />
+  <Project Path="DotNetCollectDumps/DotNetCollectDumps.csproj" />
+  <Project Path="DotNetDynamicExpresso/DotNetDynamicExpresso.csproj" />
+  <Project Path="DotNetExpression/DotNetExpression.csproj" />
+  <Project Path="DotNetHosting/DotNetHosting.csproj" />
+  <Project Path="DotNetObserver/DotNetObserver.csproj" />
+  <Project Path="DotNetResilience/DotNetResilience.csproj" />
+</Solution>
