@@ -3,8 +3,12 @@
 // 在Aspire引用时需加IsAspireProjectResource="false", 以标注此类库非服务类
 using Aspire.Hosting.Docker;
 using Aspire.Hosting.Eventing;
+using Aspire.Hosting.Kubernetes;
+using Aspire.Hosting.Kubernetes.Resources;
 using Aspire.Hosting.Lifecycle;
+using Aspire.Hosting.Publishing;
 using AspNetAspire.CustomResource;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -297,7 +301,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 // Model your app - Data & storage - Persist data with volumes
 {
     // Volume由容器运行时创建和管理
-    builder.AddRedis("redis1").WithVolume(""); // 为Resource Container配置Volume，参数name：Volume名称，target：Container中需要持久化的数据目录，isReadOnly：是否只读（默认false）
+    builder.AddRedis("redis1").WithVolume("", "", ""); // 为Resource Container配置Volume，参数name：Volume名称，target：Container中需要持久化的数据目录，env：通过环境变量暴露volume的实际存储路径，isReadOnly：是否只读（默认false）
     builder.AddRedis("redis2").WithDataVolume(); // 为Resource Container配置Volume，自动创建适合该Resource的Volume，数据卷命名规则：{appHostProjectName}-{resourceName}-data
 
     // Bind Mount则是把文件或目录直接挂载到Container中
@@ -1650,6 +1654,347 @@ var builder = DistributedApplication.CreateBuilder(args);
     //         timeout-minutes: 30
 }
 
+// Architecture and internals - Overview
+{
+    // 资源（Resource）是应用模型的基本构建单元，可以表示服务、容器、可执行程序以及外部集成等抽象概念
+    // 假设应用包含以下资源：
+    // 1.数据库：PostgreSQL
+    // 2.缓存：Redis
+    // 3.AI服务：Ollama或OpenAI
+    // 4.后端：ASP.NET Core Minimal API
+    // 5.前端：React应用
+    // 在运行模式下，AppHost可以通过容器在本地启动PostgreSQL数据库和Redis缓存
+    // 在发布模式下，它则可以生成部署到Azure PostgreSQL和Azure Redis Cache所需的部署产物
+
+    // 运行模式（Run mode）
+    // 默认模式，适用于本地开发和测试，Aspire AppHost会编排应用模型中的所有资源，以便开发者快速迭代和调试
+
+    // 发布模式（Publish mode）
+    // 根据目标环境生成可以用于部署的产物，Aspire AppHost会将应用模型转换为不同类型的输出，例如：
+    // Kubernetes manifests
+    // Terraform配置
+    // Bicep/ARM模板
+    // Docker Compose文件
+    // CDK构造对象
+
+    // AppHost并不是生产环境的运行时，它是一个面向开发阶段的编排工具，旨在简化应用在本地运行和调试的过程
+}
+
+// Architecture and internals - Multi-language architecture
+{
+    // Aspire支持使用多种编程语言编写AppHost
+}
+
+// Architecture and internals - Resource model
+{
+    // Aspire的AppHost由一组资源（Resources）组成，这组资源被称为资源模型（Resource Model）
+    // 在Aspire中，资源是对分布式应用进行建模的基本单位
+    // Aspire中的资源实现IResource 接口，大多数内置资源则继承自基类Resource
+
+    // 资源的元数据通过Annotations（注解）表达，注解是实现IResourceAnnotation接口的强类型对象
+
+    // 所有资源在被添加到应用图时，初始状态都是Unknown
+    // 已知资源状态：
+    // Exited：执行已经结束
+    // FailedToStart：资源在启动初始化阶段失败
+    // Finished：资源已成功执行完毕
+    // Hidden：资源存在于模型中，但会刻意从仪表板界面中隐藏
+    // NotStarted：资源已经定义，但尚未被安排启动
+    // Running：资源已成功启动
+    // RuntimeUnhealthy：容器或宿主运行时环境（例如 Docker daemon）不可用，导致资源无法启动
+    // Starting：资源正在启动，尚未确认就绪
+    // Stopping：资源正在正常关闭
+    // Unknown：资源刚加入资源图时的默认状态，尚未计划执行
+    // TerminalStates：终止状态列表，例如 Finished、Exited和FailedToStart
+    // Waiting：正在等待依赖资源就绪，例如使用.WaitFor(...)时
+
+    // 内置资源类型：
+    // ContainerResource：将Docker容器作为资源运行
+    // ExecutableResource：将任意可执行程序或脚本作为资源启动
+    // ProjectResource：直接运行.NET项目，包含构建和启动流程
+    // ParameterResource：表示一个参数或配置值
+
+    // 已知生命周期事件：
+    // 1.InitializeResourceEvent：资源首次创建时触发，用于启动该资源的生命周期
+    // 2.ConnectionStringAvailableEvent：连接字符串准备就绪时触发，使依赖资源能够根据该资源的输出动态建立连接
+    // 3.ResourceEndpointsAllocatedEvent：endpoint分配完成且可以成功解析时触发
+    // 4.BeforeResourceStartedEvent：资源即将启动时触发，提供最后一次动态配置或验证的机会
+    // 5.ResourceReadyEvent：资源被认定为“就绪”时触发，从而解除等待该资源的依赖项
+
+    // 除了生命周期事件，Aspire还通过异步状态快照（State snapshots）持续报告资源状态
+    // ResourceNotificationService负责处理状态快照更新
+
+    // Aspire集成了.NET Health Checks，用于在资源启动后监控其状态
+    // 1.当资源进入Running状态时，Aspire会检查该资源是否具有健康检查注解，通常通过.WithHealthCheck(...)添加
+    // 2.如果配置了健康检查，Aspire会开始定期执行检查，只有当检查成功通过后，资源才会被视为完全就绪，资源健康后，Aspire会自动发布ResourceReadyEvent
+    // 3.如果没有配置健康检查，那么资源进入Running状态后就会立即被视为就绪。Aspire会立即发布ResourceReadyEvent
+
+    // Aspire支持按资源分别记录日志，日志会显示在控制台窗口中，也可以显示在开发者仪表板中
+    // 对于内置资源，Aspire会捕获并转发以下输出：
+    // 1.容器的stdout和stderr，例如Docker容器的输出
+    // 2.可执行程序或 .NET项目的进程输出
+    // 对于自定义资源，开发者可以使用ResourceLoggerService直接向资源的日志流写入内容
+    // var logger = resourceLoggerService.GetLogger(myResource);
+    // logger.LogInformation("Starting provisioning…");
+    // 常用资源日志API：
+    // 1.ResourceLoggerService.GetLogger(IResource)：返回一个作用域化的ILogger
+    // 2.ResourceLoggerService.WatchAsync：以流的形式读取日志行
+
+    // Aspire定义了一组可选的标准接口，使资源能够以结构化、可发现的方式声明自身能力：
+    // IResourceWithArgs：为启动项目或可执行程序提供额外的命令行参数
+    // IResourceWithConnectionString：提供连接字符串，供其他资源连接使用
+    // IResourceWithEndpoints：暴露端口、URL 或连接点，供其他资源使用
+    // IResourceWithEnvironment：支持为资源设置环境变量
+    // IResourceWithServiceDiscovery：注册服务主机名和元数据，供其他资源发现服务
+    // IResourceWithWaitSupport：支持等待其他资源
+    // IResourceWithWithoutLifetime：表示该资源没有生命周期，例如连接字符串或参数
+}
+
+// Architecture and internals - Resource hierarchies
+{
+    // Aspire支持为资源建立父子关系，主要有两个用途：
+    // 1.生命周期包含（Lifecycle Containment）：子资源的执行生命周期与父资源关联，父资源启动、停止或发生故障时，相应的影响可以自动传递给子资源
+    // 2.仪表板可视化（Dashboard Visualization）：子资源会嵌套显示在父资源下方
+
+    // 当资源实现IResourceWithParent接口时，表示它与父资源存在真正的包含关系，子资源的生命周期受父资源控制：
+    // 1.启动：子资源只有在父资源启动之后才会启动
+    // 2.关闭： 如果父资源停止或被移除，子资源也会自动停止
+    // 3.故障传播： 如果父资源进入终止性故障状态，例如FailedToStart，依赖于该父资源的子资源也会停止
+    // 例如主应用包含一个收集日志的sidecar容器
+
+    // 当资源使用WithParentRelationship()方法建立父子关系，则只影响显示效果，不影响生命周期
+    // 例如数据库与管理仪表板
+
+    // Aspire使用一种异构的有向无环图（Directed Acyclic Graph，DAG）表示资源之间的关系
+    // 图中不仅记录资源的依赖顺序，还记录值如何在资源之间传递，包括：配置信息、连接信息、运行时行为
+    // 通常，资源引用会形成一个不允许循环的有向无环图，但Endpoint引用有特殊处理，允许有意形成循环引用（真实应用中需要的双向引用场景）
+
+    // Aspire会区分结构化值与字面值：
+    // 1.结构化值：保留值的含义，例如“这是一个服务 URL”，而不只是普通字符串
+    // 2.字面值：不包含额外语义，会原样传递到不同的执行模式中
+    // 在运行和发布阶段，结构化值会在可以解析时被解析，或者转换成目标平台需要的部署产物，例如环境变量和命令行参数；字面值则直接复制，不做额外解释
+    // 每种结构化值类型都实现两个接口：
+    // 1.IValueProvider，用于运行模式，在应用启动时解析实际运行值
+    // 2.IManifestExpressionProvider，用于发布模式，将结构化表达式（例如 {pg.outputs.url}）写入部署产物
+    // 这种双接口模型支持延迟求值（Deferred Evaluation）：
+    // 发布时输出结构化占位符，而不是提前解析运行时值
+    // 运行时则将结构化引用解析为实际值，例如 URL、端口或连接字符串
+    // 核心值类型：
+    // 类型                           表示内容                                    运行模式                                    发布模式
+    // string                         字面字符串                                  保留原字符串                                保留原字符串
+    // EndpointReference              对其他资源命名端点的引用                    解析为实际URL，例如http://localhost:5000    转换为目标平台对应的端点形式，例如 DNS 或 Ingress 配置
+    // EndpointReferenceExpression    Endpoint的某个属性，例如Host、Port、Scheme  解析为实际属性值                            转换为平台特定的表示形式
+    // ConnectionStringReference      对资源连接字符串的符号引用                  解析为实际连接字符串                        转换为令牌或外部化的机密信息
+    // ParameterResource              外部输入、机密或配置项                      使用本地开发值或环境变量中的值              生成用于替换的占位符，例如${PARAM}
+    // ReferenceExpression            包含嵌入式引用的组合字符串                  解析为格式化后的实际字符串                  保留格式字符串，以便后续替换
+
+    // ReferenceExpression使用示例
+    var api = builder.AddProject<Projects.AspNetAspire_Api>("http");
+    var ep = api.GetEndpoint("http");
+    api.WithEnvironment("HEALTH_URL",
+        ReferenceExpression.Create(
+        $"https://{ep.Property(EndpointProperty.Host)}:{ep.Property(EndpointProperty.Port)}/health"
+    ));
+    // 发布清单中的环境变量可能会以该形式出现：HEALTH_URL=https://{api.bindings.http.host}:{api.bindings.http.port}/health
+    // 运行模式下则会被解析为具体URL：HEALTH_URL=https://localhost:5000/health
+    // 使用ExecutionContext的替代方式
+    if (builder.ExecutionContext.IsRunMode)
+    {
+        api.WithEnvironment("HEALTH_URL", $"{ep.Url}/health"); // 实际值
+    }
+    else
+    {
+        api.WithEnvironment("HEALTH_URL", ReferenceExpression.Create($"{ep}/health")); // 结构化表达式
+    }
+    // IResourceWithConnectionString使用的模式
+    static ReferenceExpression BuildConnectionString(
+    EndpointReference endpoint,
+    ParameterResource passwordParameter)
+    {
+        var host = endpoint.Property(EndpointProperty.IPV4Host);
+        var port = endpoint.Property(EndpointProperty.Port);
+        var pwd = passwordParameter;
+
+        return ReferenceExpression.Create(
+            $"Server={host},{port};User ID=sa;Password={pwd};TrustServerCertificate=true");
+    }
+
+    // EndpointReference是Aspire用来引用其他资源端点的基础类型，提供以下属性：
+    // Url：端点的完整URL，例如http://localhost:6379
+    // Host：端点的主机名或IP地址
+    // Port：端口号
+    // 支持Endpoint的资源应实现IResourceWithEndpoints接口，例如内置的ProjectResource、ContainerResource和ExecutableResource，例如：
+    var redis = builder.AddContainer("redis", "redis")
+                   .WithEndpoint(name: "tcp", targetPort: 6379);
+    // 根据名称获取tcp端点的引用
+    var endpoint = redis.GetEndpoint("tcp");
+    // 当Aspire在运行模式下解析了Endpoint的实际运行值时，例如Host、Port和Url，就表示该Endpoint已经分配
+    // 分配过程发生在应用启动期间，以确保端点在本地开发时可以使用
+    // 在发布模式下，Endpoint不会被分配具体的运行时值，而是以清单表达式或绑定占位符的形式表示，例如：{redis.bindings.tcp.host}:{redis.bindings.tcp.port}
+    // 可以使用EndpointReference的IsAllocated 属性，检查端点是否已经分配，然后再访问实际运行时值
+    var isAllocated = endpoint.IsAllocated;
+    // Endpoint的解析发生在DistributedApplication的启动过程中
+    // 如果要安全地访问Url、Host或Port等属性，就必须等到端点完成分配
+    // Aspire提供了事件API，例如AfterEndpointsAllocatedEvent，用于在端点分配完成后执行代码
+    builder.Eventing.Subscribe<AfterEndpointsAllocatedEvent>(
+    (@event, cancellationToken) =>
+    {
+        Console.WriteLine($"Endpoint allocated: {endpoint.IsAllocated}");
+        Console.WriteLine($"Resolved Url: {endpoint.Url}");
+        return Task.CompletedTask;
+    });
+    Console.WriteLine($"IsAllocated: {endpoint.IsAllocated}");
+    try
+    {
+        Console.WriteLine($"Url: {endpoint.Url}");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Error accessing Url: {ex.Message}");
+    }
+    // 运行模式下，输出可能如下：
+    // IsAllocated: True
+    // Resolved Url: http://localhost:6379
+    // 发布模式下，端点没有本地运行时分配的具体值，因此访问Url可能抛出异常：
+    // IsAllocated: False
+    // Error accessing Url: Endpoint has not been allocated.
+    // WithEnvironment中接受回调的重载，会在端点分配完成后执行回调，因此适合在该回调中读取实际Endpoint值
+    // Aspire允许一个资源引用另一个资源的Endpoint，以便正确配置服务之间的连接和依赖关系
+    // 使用WithReference()将一个Endpoint引用传递给目标资源
+    api.WithReference(redis.GetEndpoint("tcp"));
+    // 使用WithEnvironment()引用Endpoint，运行模式下，将引用解析为实际URL或属性值；发布模式下，将引用转换为适合目标平台的清单表达式或部署配置
+    api.WithEnvironment("RedisUrl", redis.GetEndpoint("tcp"));
+    // EndpointReferenceExpression允许引用Endpoint的特定属性，而不仅仅是完整URL，例如：
+    // 1.EndpointProperty.Host
+    // 2.EndpointProperty.Port
+    // 3.EndpointProperty.Scheme
+    // 4.EndpointProperty.IPV4Host
+    // ValueProviderContext可以用于明确指定结构化值的解析上下文
+    // 1.LocalhostNetwork：解析为基于localhost的URL
+    // 2.PublicInternet：解析为外部可访问的URL
+    // 3.DefaultAspireContainerNetwork：将终结点解析为可从默认Aspire容器网络访问
+    var url = await endpoint.GetValueAsync(new ValueProviderContext
+    {
+        Network = KnownNetworkIdentifiers.DefaultAspireContainerNetwork
+    });
+    // 跨上下文通信示例，基于上下文正确解析URL：
+    var keycloak = builder.AddContainer("keycloak", "keycloak/keycloak");
+    var grafana = builder.AddContainer("grafana", "grafana/grafana");
+    api.WithEnvironment(async ctx =>
+    {
+        var keyCloakEndpoint = keycloak.GetEndpoint("http");
+        var grafanaEndpoint = grafana.GetEndpoint("http");
+
+        ctx.EnvironmentVariables["Grafana__Url"] = grafanaEndpoint;
+
+        if (ctx.ExecutionContext.IsRunMode)
+        {
+            // Resolve from container network perspective
+            var keycloakUrl = await keyCloakEndpoint.GetValueAsync(new ValueProviderContext
+            {
+                Network = KnownNetworkIdentifiers.DefaultAspireContainerNetwork
+            });
+
+            ctx.EnvironmentVariables["Keycloak__AuthServerUrl"] = keycloakUrl ?? string.Empty;
+        }
+        else
+        {
+            // In publish mode let the endpoint resolver handle the URL
+            ctx.EnvironmentVariables["Keycloak__AuthServerUrl"] = keyCloakEndpoint;
+        }
+    });
+}
+
+// Architecture and internals - Resource API patterns
+{
+    // Aspire使用Fluent扩展方法，将资源的数据模型与行为分离：
+    // 1.资源类：只定义构造函数和属性
+    // 2.扩展方法：负责资源的创建、配置以及运行时连接与设置
+
+    // 使用AddX()添加资源，执行以下步骤：
+    // 1.验证输入参数，包括builder、name以及必需的参数
+    // 2.实例化仅包含数据的资源对象：new TResource(...)
+    // 3.使用builder.AddResource(resource)将资源注册到应用程序模型中
+    // 4.可选地配置端点、健康检查、容器设置、环境变量、命令行参数以及事件订阅
+    // 方法签名模式：
+    // public static IResourceBuilder<TResource> AddX(
+    //     this IDistributedApplicationBuilder builder,
+    //     [ResourceName] string name,
+    //     /* optional parameters */)
+    // {
+    //     // 1. Validate inputs
+    //     // 2. Instantiate resource
+    //     // 3. builder.AddResource(resource)
+    //     // 4. Optional wiring:
+    //     //    .WithEndpoint(...)// 端点
+    //     //    .WithHealthCheck(...)// 健康检查
+    //     //    .WithImage(...)// 容器镜像与镜像仓库
+    //     //    .WithEnvironment(...)// 环境变量
+    //     //    .WithArgs(...)// 入口点与参数
+    //     //    Eventing.Subscribe<...>(...)// 事件订阅
+    // }
+
+    // 使用WithX(...)配置资源
+    // 方法签名模式：
+    // public static IResourceBuilder<TResource> WithX(
+    //     this IResourceBuilder<TResource> builder,
+    //     FooOptions options) =>
+    //     builder.WithAnnotation(new FooAnnotation(options));
+    // 注解（Annotations）是实现了IResourceAnnotation的公共元数据类型，需要查询时，可以通过TryGetLastAnnotation<T>()获取指定类型的注解
+
+    // 自定义值对象可以延迟计算值，并让框架发现资源之间的依赖关系
+    // 在Aspire中，某些值并不是在定义时就立即转换成最终字符串，而是可以在运行时解析，或者在发布应用时转换为清单中的结构化表达式
+    // 核心接口：
+    // 1.IValueProvider：适用于运行时，在运行期间解析实际值
+    // 2.IManifestExpressionProvider：适用于发布时，在清单中生成结构化表达式
+    // 3.IExpressionValue：适用于运行时与发布时，标记一个值对象，使其能够用于接受表达式值的API
+    // 4.IValueWithReferences：适用于运行时与发布时，声明对其他资源的依赖关系
+    // 实现自定义结构化值类型时，遵循以下规则：
+    // 1.对所有结构化值类型实现IValueProvider和IManifestExpressionProvider
+    // 2.如果希望结构化值类型能够用于WithEnvironment(...)等API，则实现IExpressionValue
+    // 3.只有当类型内部持有资源引用时，才需要实现IValueWithReferences
+}
+
+// Architecture and internals - Resource publishing
+{
+    // Aspire提供资源清单（Resource Manifest）发布机制，资源会被序列化为JSON格式，供部署工具使用
+    // 自定义资源如果需要向JSON清单写入条目，需要完成以下操作：
+    // 1.在构造函数中使用ManifestPublishingCallbackAnnotation注册回调
+    // 2.实现回调方法，通过ManifestPublishingContext.Writer写入JSON
+    // 3.对结构化字段使用值对象（IManifestExpressionProvider）
+    // 具体示例看AzureBicepResource类
+    // 如果资源不需要包含在发布清单中，可以在IResourceBuilder<T>上调用扩展方法ExcludeFromManifest，被排除的资源在生成发布产物时则会被忽略处理
+
+    // 关键约定：
+    // 1.资源类只包含数据，原因：将数据模型与行为分离
+    // 2.使用*BuilderExtensions类，原因：将同一集成所需的API方法集中组织
+    // 3.使用公共注解，原因：支持在运行时动态添加或移除注解
+    // 4.使用[ResourceName]特性，原因：在编译时验证资源名称是否合法
+    // 5.保留参数和值对象，原因：确保密钥、输出值等能够延迟求值
+}
+
+// Architecture and internals - Resource examples
+{
+    // 添加和配置资源的常见模式
+    // 包含两个示例：
+    // 1.派生自容器资源的Redis自定义资源
+    // 2.完全自定义的Talking Clock（语音时钟）资源
+    // 详见官网
+}
+
+// Non - local dev environments
+// Dev containers
+{
+    // 在Visual Studio Code中使用Dev Containers扩展使用Aspire
+    // 详见官网
+}
+
+// GitHub Codespaces
+{
+    // 在Hub Codespaces中使用Aspire
+    // 详见官网
+}
+
 // Deployment
 // Aspire Deployment - Deploy with Aspire
 {
@@ -1953,6 +2298,11 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 6.通过aspire do push构建并推送容器镜像
 }
 
+// Radius
+{
+    // 未用到，暂不研究
+}
+
 // Kubernetes - Overview
 {
     // Aspire支持将应用程序部署到Kubernetes
@@ -1984,20 +2334,271 @@ var builder = DistributedApplication.CreateBuilder(args);
 {
     // 将Kubernetes Hosting Integration添加到AppHost，并配置Kubernetes环境
     // 可以使用Aspire CLI添加Kubernetes集成：aspire add kubernetes，会将Aspire.Hosting.Kubernetes集成添加到AppHost项目中
+    var k8s = builder.AddKubernetesEnvironment("k8s");
 
+    // 与AKS这类托管部署目标不同，普通Kubernetes集群需要知道使用哪个容器镜像仓库来获取应用程序镜像
+    // 如果没有配置镜像仓库，Aspire就无法让集群节点访问在本地构建的容器镜像
+    // 因此需要提供一个容器镜像仓库，并满足本地机器（推送镜像）和Kubernetes集群节点（拉取镜像）都能够访问
+#pragma warning disable ASPIRECOMPUTE003
+    var registry = builder.AddContainerRegistry("registry", "myregistry.example.com:5000");
+    k8s.WithContainerRegistry(registry);
+#pragma warning restore ASPIRECOMPUTE003
+    // 执行aspire deploy时，Aspire会构建容器镜像，将镜像推送到配置的仓库，并配置Helm Chart，使其从该仓库拉取镜像
+
+    // 生成Kubernetes部署产物而不进行部署，可以使用aspire publish命令，例如将产物输出到k8s-artifacts目录：aspire publish -o k8s-artifacts
+    // 生成的目录结构如下：
+    // k8s-artifacts/
+    // ├── Chart.yaml
+    // ├── values.yaml
+    // └── templates/
+    //     └── <resource>/
+    //         ├── deployment.yaml
+    //         ├── service.yaml
+    //         └── config.yaml
+    // Chart.yaml：Helm Chart的元数据，例如名称和版本
+    // values.yaml：Helm Chart的可配置参数
+    // templates/：Helm模板目录
+    // deployment.yaml：定义Deployment或StatefulSet
+    // service.yaml：定义用于网络通信的Kubernetes Service
+    // config.yaml：定义应用程序配置数据，例如ConfigMap
+    // 发布器会根据应用程序模型生成以下Kubernetes资源：
+    // 1.Deployment或StatefulSet：用于部署应用程序服务
+    // 2.Service：用于实现资源之间的网络通信
+    // 3.ConfigMap：用于存储应用程序配置、连接字符串和环境变量
+    // 生成这些产物后，可以使用helm、kubectl或现有的GitOps工作流进行部署
+
+    // 直接部署到当前Kubernetes集群，可以使用aspire deploy 命令，Aspire会完成以下操作：
+    // 1.构建容器镜像
+    // 2.生成Helm Chart
+    // 3.使用当前kubectl配置的集群上下文，并通过helm install部署应用程序到Kubernetes集群
+    // 可使用命令kubectl config current-context查询kubectl使用的集群上下文
+    // 对于后续的部署，aspire deploy会自动升级现有的Helm Release，无需重新install
 }
 
-//.WithHealthCheck("/health");
+// Kubernetes - Azure Kubernetes Service (AKS)
+{
+    // 未用到，暂不研究
+}
 
-// 支持生成docker-compose.yml文件，在项目目录执行'dotnet run --publisher docker-compose --output-path ./docker-compose'，过程中会生成docker镜像
-// builder.AddDockerComposePublisher();
+// Kubernetes - External Helm charts
+{
+    // Aspire支持在Kubernetes部署过程中安装已有的Helm Chart，例如cert-manager、NGINX Ingress Controller、监控工具和其他第三方Kubernetes组件
+    // 这些外部Helm Chart会作为Aspire部署流程的一部分进行安装
+    // Aspire会先部署应用程序自身生成的Helm Chart，然后通过AddHelmChart注册的每个外部Chart执行helm upgrade --install
+
+    // AddHelmChart注册的外部Helm Chart会作为一个部署后的Pipeline Step（post-deploy pipeline step）执行，顺序如下：
+    // 1.Aspire生成并部署应用程序自己的Helm Chart：helm-deploy-{environment}
+    // 2.对每一个通过AddHelmChart注册的外部Chart执行：helm upgrade --install，对应的Pipeline Step类似：helm-install-{name}
+
+    var k8s = builder.AddKubernetesEnvironment("k8s");
+    k8s.AddHelmChart(
+        // Chart名称，同时作为Aspire资源名称，默认情况下也作为Helm Release名称
+        "cert-manager",
+        // Chart引用，支持以下几种形式：
+        // 1.OCI URL，例如：oci://quay.io/jetstack/charts/cert-manager
+        // 2.HTTP(S) URL，例如：https://charts.example.com/chart-1.0.0.tgz
+        // 3.本地路径：./charts/my-chart
+        // 4..tgz文件：my-chart-1.0.0.tgz
+        // 5.Repository-qualified name：stable/nginx-ingress
+        "oci://quay.io/jetstack/charts/cert-manager",
+        // Chart版本，传递Chart仓库所要求的版本字符串：1.17.0或者v1.18.2
+        "1.17.0"
+    )
+    // 设置Helm Values，这些值最终会转换成Helm命令中的--set key=value
+    // 其中的key支持：
+    // 1.点号表示法（dot-notation），例如：config.enableGatewayAPI
+    // 2.数组索引，例如：args[0]
+    .WithHelmValue("crds.enabled", "true")
+    .WithHelmValue("config.enableGatewayAPI", "true");
+    // 最终效果相当于：
+    // helm upgrade --install \
+    // cert-manager \
+    // oci://quay.io/jetstack/charts/cert-manager \
+    // --version 1.17.0 \
+    // --set crds.enabled=true \
+    // --set config.enableGatewayAPI=true
+
+    // 默认情况下，Aspire会使用Helm Chart资源名称作为Kubernetes Namespace和Helm Release Name
+    k8s.AddHelmChart("ingress-nginx", "oci://ghcr.io/nginx/helm/nginx-ingress", "2.0.0")
+        // 自定义Kubernetes Namespace，必须符合Kubernetes的RFC 1123 DNS Label规则：
+        // 1.只能使用小写字母
+        // 2.可以使用数字
+        // 3.可以使用连字符-
+        // 4.最长63个字符
+        .WithNamespace("ingress-nginx")
+        // 自定义Helm Release Name，必须符合Helm的命名规则：
+        // 1.使用DNS Label格式
+        // 2.最长53个字符
+        .WithReleaseName("ingress-nginx")
+        // 默认情况下，外部Helm Chart不会随着aspire destroy一起卸载，可以显式启用
+        .WithDestroy();
+}
+
+// Kubernetes - Persistent volumes
+{
+    // 在Kubernetes环境中，可以使用AddPersistentVolume定义一个PVC（PersistentVolumeClaim），然后通过fluent API配置它的StorageClass、容量、访问模式以及annotations，最后将这个持久化卷绑定到一个或多个工作负载
+    var k8s = builder.AddKubernetesEnvironment("k8s");
+    var pgData = k8s.AddPersistentVolume("pg-data")
+        // 指定PVC的spec.storageClassName（如果不指定，Kubernetes集群默认的StorageClass会负责提供底层磁盘）
+        .WithStorageClass("managed-csi")
+        // 指定存储容量spec.resources.requests.storage
+        .WithCapacity("20Gi")
+#pragma warning disable ASPIRECOMPUTE002
+        // 指定spec.accessModes，可以多次调用以声明多个访问模式（如果不指定，会使用环境默认的存储大小和读写策略）
+        // ReadWriteOnce：由单个节点以读写方式挂载（对于基于块存储的数据库，这是最常见的模式）
+        // ReadOnlyMany：同时由多个节点以只读方式挂载
+        // ReadWriteMany：同时由多个节点以读写方式挂载（通常用于共享文件存储，例如Azure Files或NFS）
+        // ReadWriteOncePod：由单个Pod以读写方式挂载
+        .WithAccessMode(PersistentVolumeAccessMode.ReadWriteOnce)
+#pragma warning restore ASPIRECOMPUTE002
+        // 向PVC的metadata.annotations添加键值对
+        .WithVolumeAnnotation("disk.csi.azure.com/skuName", "Premium_LRS");
+    // 在发布时，这个volume会被渲染生成Helm Chart中的v1.PersistentVolumeClaim
+    // 和Ingress、Gateway资源类似，volume定义后可以从不同的工作负载中引用它
+    // 确保Kubernetes集群中存在StorageClass（一般的托管Kubernetes集群都会提供一个默认StorageClass）
+
+    // 定义PVC后，需要将其绑定到实际需要挂载它的workload，有两种方式：
+    // 1.按名称绑定（workload已经声明了一个volume）：
+    builder.AddProject<Projects.AspNetAspire_Api>("api1")
+        .WithVolume("data", "/usr/data", env: "DATA_PATH")
+        .WithPersistentVolume(pgData);
+    // PostgreSQL提供了WithDataVolume()
+    builder.AddPostgres("pg")
+        .WithDataVolume("pg-data")
+        .WithPersistentVolume(pgData);
+    // 2.使用挂载路径绑定（workload没有声明volume）：
+    builder.AddProject<Projects.AspNetAspire_Api>("api2")
+        .WithPersistentVolume(pgData, "/srv/media");
+
+    // 绑定了PVC的workload，在生成Kubernetes资源时会被渲染成StatefulSet而非Deployment
+
+    // Kubernetes的Access Mode控制的是volume如何被attach和mount，并不会赋予容器中的Linux进程对挂载文件系统的写权限
+    // 新创建的volume通常属于root:root，如果workload使用非root用户运行，写入数据时可能失败
+    // 为避免这个问题，WithPersistentVolume()会自动为workload添加以下Pod Security Context：
+    // securityContext:
+    //   fsGroup: 2000
+    //   fsGroupChangePolicy: OnRootMismatch
+    // fsGroup会向Pod中运行的进程添加一个supplementary group，对于支持该功能的volume类型，会指示Kubernetes或CSI driver，让挂载的volume对这个group可访问
+    // OnRootMismatch可以避免在volume已经具有预期group时，再进行一次不必要的递归ownership修改
+    // 可以通过PublishAsKubernetesService()覆盖这个配置
+    builder.AddProject<Projects.AspNetAspire_Api>("api3")
+        .WithPersistentVolume(pgData)
+        .PublishAsKubernetesService(resource =>
+        {
+            var statefulSet = (StatefulSet)resource.Workload!;
+            var podSpec = statefulSet.Spec.Template.Spec;
+
+            podSpec.SecurityContext ??= new();
+            podSpec.SecurityContext.FsGroup = 3000;// 覆盖默认fsGroup配置
+
+            // 完全删除Aspire自动生成的Pod Security Context
+            statefulSet.Spec.Template.Spec.SecurityContext = null;
+        });
+
+    // 如果workload中的volume没有绑定到KubernetesPersistentVolumeResource，则会使用Kubernetes environment默认的storage type
+
+    // 绑定PVC后生成的资源会包含一个StatefulSet和对应的PVC，例如：
+    // StatefulSet：
+    // apiVersion: "apps/v1"
+    // kind: "StatefulSet"
+    // metadata:
+    //   name: "service-statefulset"
+    // spec:
+    //   template:
+    //     spec:
+    //       containers:
+    //         - image: "nginx:latest"
+    //           name: "service"
+    //           volumeMounts:
+    //             - name: "data"
+    //               mountPath: "/var/lib/data"
+    //       volumes:
+    //         - name: "data"
+    //           persistentVolumeClaim:
+    //             claimName: "data"
+    //       securityContext:
+    //         fsGroup: 2000
+    //         fsGroupChangePolicy: "OnRootMismatch"
+    //   replicas: 1
+    // PersistentVolumeClaim：
+    // apiVersion: "v1"
+    // kind: "PersistentVolumeClaim"
+    // metadata:
+    //   name: "data"
+    //   annotations:
+    //     volume.beta.kubernetes.io/storage-provisioner: "disk.csi.azure.com"
+    // spec:
+    //   storageClassName: "managed-csi"
+    //   accessModes:
+    //     - "ReadWriteOnce"
+    //   resources:
+    //     requests:
+    //       storage: "20Gi"
+}
+
+// Kubernetes - Ingress & Gateway API
+{
+    // Aspire提供了原生API，可以直接在AppHost中定义Ingress和Gateway API资源，并在生成Helm Chart时自动生成相应的Kubernetes YAML配置
+    // Kubernetes推荐使用Gateway API代替Ingress
+    // 区别如下：
+    // 对比项      Ingress                             Gateway API
+    // 成熟度      传统方案，自Kubernetes1.19起稳定    现在方案，自Kubernetes1.27起达到GA（正式可用）
+    // 资源模型    单一的Ingress资源                   三层结构：GatewayClass->Gateway->HTTPRoute
+    // 协议支持    仅HTTP/HTTPS                        HTTP、HTTPS、TCP、UDP、gRPC
+    // 路由匹配    主机名、路径                        主机名、路径、请求头、查询参数、HTTP方法
+    // 扩展能力    依赖控制器特定的annotations         提供标准化的filters和policies
+    // 流量拆分    没有标准化机制                      原生支持按权重分配后端流量
+    // Aspire API  AddIngress()                        AddGateway()
+
+    // 使用AddIngress()，Aspire会生成一个networking.k8s.io/v1 Ingress资源，其中包含：
+    // 1.路由规则
+    // 2.TLS配置
+    // 3.控制器所需的annotations
+
+    // 使用AddGateway()，Aspire会生成
+    // 1.gateway.networking.k8s.io/v1 Gateway资源，其中包含监听器，如果配置了TLS则会包含HTTPS443端口监听器，HTTP监听器使用80端口
+    // 2.一个或多个绑定到Gateway的HTTPRoute资源，并按主机名进行分组
+
+    var k8s = builder.AddKubernetesEnvironment("k8s");
+    var ingress = k8s.AddIngress("public")
+        .WithIngressClass("nginx")
+        // 为后续未显式指定主机名的路径或路由设置默认主机名
+        // 如果多次指定，则每条没有显式指定主机名的路径或路由都会应用到所有已配置的主机名
+        .WithHostname("app.example.com")
+        // Aspire负责完成TLS的初始引导流程：
+        // 1.首次部署：Aspire生成一个自签名的临时TLS证书，并创建Kubernetes Secret，Ingress或Gateway可以立即成为有效资源，负载均衡器能够开始路由流量
+        // 2.替换证书：配置证书管理方案，例如cert-manager，将自签名证书替换为由可信CA签发的正式证书，例如Let's Encrypt或ZeroSSL
+        // 3.后续部署：已存在的Secret（其中包含正式证书）会被保留，初始引导步骤只会在Secret尚不存在时创建它
+        // 自签名引导证书仅用于占位，在生产环境中，应配置cert-manager或提供正式证书
+        // 不调用WithTls()则在不启用TLS的情况下部署，Ingress或Gateway只会通过HTTP提供服务
+        .WithTls();
+
+    var api = builder.AddProject<Projects.AspNetAspire_Api>("api");
+    var web = builder.AddProject<Projects.AspNetAspire_Api>("web");
+
+    // Ingress的WithPath()，或者Gateway的WithRoute()，可以将特定URL路径的流量转发到Aspire服务
+    // 每次调用都会添加一条规则
+    // 默认情况下，WithPath()使用Prefix匹配模式，可以通过参数IngressPathType变更
+    ingress.WithPath("/api", api.GetEndpoint("http"));
+    ingress.WithPath("/", web.GetEndpoint("http"));
+    // Ingress还提供了指定主机名的重载方法，让同一个Ingress根据不同的主机名将请求路由到不同后端
+    ingress.WithPath("api.example.com", "/", api.GetEndpoint("http"));
+    // 如果需要将所有未匹配的流量转发给同一个服务，可以使用WithDefaultBackend(endpoint)，它不会继承主机名
+    // Gateway API的HTTPRoute最多支持16个主机名
+    // 如果配置了TLS，Aspire 还会为每个尚无对应路由规则的TLS主机名添加一条转发到默认后端的规则，因为某些Ingress Controller要求每个TLS主机名都必须有匹配的路由规则
+}
+
+// Kubernetes - Gateway API on AKS
+{
+    // 未用到，暂不研究
+}
+
+// Kubernetes - Ingress on AKS
+{
+    // 未用到，暂不研究
+}
 
 builder.Build().Run();
-
-/*
-Aspire生成清单命令:
-dotnet run --project AspNetAspire.AppHost/AspNetAspire.AppHost.csproj -- --publisher manifest --output-path aspire-manifest.json
-*/
 
 /// <summary>
 /// 自定义Annotation
@@ -2143,5 +2744,40 @@ internal static class RedisResourceBuilderExtensions
         return context.ResourceSnapshot.HealthStatus is HealthStatus.Healthy
             ? ResourceCommandState.Enabled
             : ResourceCommandState.Disabled;
+    }
+}
+
+public class AzureBicepResource : Resource
+{
+    public AzureBicepResource(string name) : base(name)
+    {
+        // 通过ManifestPublishingCallbackAnnotation注册WriteToManifest回调方法，当Aspire发布资源清单时被调用
+        Annotations.Add(new ManifestPublishingCallbackAnnotation(WriteToManifest));
+    }
+
+    // 将资源的参数序列化为JSON对象
+    public virtual void WriteToManifest(ManifestPublishingContext context)
+    {
+        // 1.写入资源类型，将资源类型写入清单，标识该资源属于Azure Bicep类型
+        context.Writer.WriteString("type", "azure.bicep.v0");
+        // 2.写入相对路径，使用GetManifestRelativePath()获取相对于资源清单的路径，并将其写入JSON
+        context.Writer.WriteString("path", context.GetManifestRelativePath("[path]"));
+        // 3.写入参数对象，开始写入名为params的JSON 对象，用于保存资源参数
+        context.Writer.WriteStartObject("params");
+        // 遍历Parameters集合
+        var parameters = new Dictionary<string, IManifestExpressionProvider>();
+        foreach (var kv in parameters)
+        {
+            context.Writer.WritePropertyName(kv.Key);
+            // 判断参数值是否实现了IManifestExpressionProvider
+            // 是则使用ValueExpression获取发布时的表达式
+            // 否则调用ToString()将其转换为字符串
+            var v = kv.Value is IManifestExpressionProvider p ? p.ValueExpression : kv.Value?.ToString();
+            context.Writer.WriteString(kv.Key, v ?? "");
+            // 4.记录依赖资源，尝试将参数值引用的依赖资源添加到清单发布上下文中
+            context.TryAddDependentResources(kv.Value);
+        }
+        // 结束params JSON对象的写入
+        context.Writer.WriteEndObject();
     }
 }
