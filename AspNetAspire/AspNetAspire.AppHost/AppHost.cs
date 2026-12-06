@@ -74,10 +74,10 @@ var builder = DistributedApplication.CreateBuilder(args);
 // Model your app - Service & networking - Service discovery
 {
     // 增加一个.NET服务资源
-    var resource1 = builder.AddProject<Projects.AspNetAspire_Api>("resource1");
+    var resource1 = builder.AddDotnetProject("resource1", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj");
 
     // 通过WithReference()建立依赖关系，resource2可以通过https+http://resource1访问resource1
-    var resource2 = builder.AddProject<Projects.AspNetAspire_Api>("resource2").WithReference(resource1);
+    var resource2 = builder.AddDotnetProject("resource2", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithReference(resource1);
 
     // 命名Endpoint，有些服务可能有多个Endpoint，aspire支持为其命名，请求格式为scheme://_endpointName.serviceName
     // 如https+http://_dashboard.resource1表示访问resource1的dashboard Endpoint，而https+http://resource1表示访问resource1的默认Endpoint
@@ -123,14 +123,14 @@ var builder = DistributedApplication.CreateBuilder(args);
 {
     // 使用WithReference()引用一个提供连接字符串的资源后，aspire会自动生成环境变量，格式：ConnectionStrings__{resource-name}，资源名称会原样保留，包括大小写
     var redis = builder.AddRedis("redis");
-    var project = builder.AddProject<Projects.AspNetAspire_Api>("project").WithReference(redis);// project资源会获得环境变量：ConnectionStrings__redis，内容为redis的连接字符串，在project中可以通过Configuration读取
+    var project = builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithReference(redis);// project资源会获得环境变量：ConnectionStrings__redis，内容为redis的连接字符串，在project中可以通过Configuration读取
 
     // 使用WithReference()引用一个提供Endpoint的资源后，aspire会为每个Endpoint生成环境变量，格式：{RESOURCE_NAME}_{ENDPOINT_NAME}（名称会经过编码）
-    var projectMain = builder.AddProject<Projects.AspNetAspire_Api>("project-main");
-    var projectSub = builder.AddProject<Projects.AspNetAspire_Api>("project-sub").WithReference(projectMain);// projectSub资源会获取环境变量：PROJECT_MAIN_HTTP和PROJECT_MAIN_HTTPS（后缀来自Endpoint名称，不一定是URI Scheme）
+    var projectMain = builder.AddDotnetProject("project-main", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj");
+    var projectSub = builder.AddDotnetProject("project-sub", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithReference(projectMain);// projectSub资源会获取环境变量：PROJECT_MAIN_HTTP和PROJECT_MAIN_HTTPS（后缀来自Endpoint名称，不一定是URI Scheme）
 
     // aspire会自动为.NET服务生成环境变量，格式：services__{resource-name}__{endpoint-key}__{index}，资源名称会原样保留，包括大小写
-    var resource = builder.AddProject<Projects.AspNetAspire_Api>("Resource");// 如果该项目拥有HTTP Endpoint，则会生成环境变量：services__Resource__http__0
+    var resource = builder.AddDotnetProject("Resource", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj");// 如果该项目拥有HTTP Endpoint，则会生成环境变量：services__Resource__http__0
 
     // 资源可以将其属性（Resource Property）暴露为环境变量，格式：{RESOURCE_NAME}_{PROPERTY}（名称会经过编码），例如一个名为my-clickhouse的ClickHouse资源可能会暴露环境变量：MY_CLICKHOUSE_HOST、MY_CLICKHOUSE_PORT、MY_CLICKHOUSE_USER、MY_CLICKHOUSE_PASSWORD等
 
@@ -149,7 +149,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 // Model your app - Service & networking - Networking overview
 {
-    var project = builder.AddProject<Projects.AspNetAspire_Api>("project");
+    var project = builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj");
 
     // Networking overview内循环网络使aspire的应用能够在开发环境中互相通信
 
@@ -171,7 +171,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
     // 实现IResourceWithEndpoints的资源都可以使用WithEndpoint()方法，当被WithReference()时，会将资源的所有Endpoint提供给引用它的Resource（可使用ExcludeReferenceEndpoint排除，但仍可以显式引用它）
     project.WithEndpoint("tcp", ep => ep.ExcludeReferenceEndpoint = true); // 排除引用时的Endpoint
-    var resource = builder.AddProject<Projects.AspNetAspire_Api>("resource").WithReference(project.GetEndpoint("tcp"));// 但是resource仍然可以显式引用
+    var resource = builder.AddDotnetProject("resource", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithReference(project.GetEndpoint("tcp"));// 但是resource仍然可以显式引用
 }
 
 // Model your app - Service & networking - Container networking
@@ -189,7 +189,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 1.LocalhostNetwork：Endpoint从Host主机上访问，例如：localhost:5000
     // 2.DefaultAspireContainerNetwork：Endpoint从Container Bridge Network内部访问
     // 3.PublicInternet：Endpoint从外部网络/公共Internet访问
-    var project = builder.AddProject<Projects.AspNetAspire_Api>("project");
+    var project = builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj");
     project.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork);// 指定Network Context去获取Endpoint（通常无需直接使用，在调用WithReference()时，aspire会自动根据resource所在的网络环境选择正确的Endpoint）
 
     // 禁用Container Tunnel
@@ -204,9 +204,10 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 1.环境变量，例如Parameters__*
     // 2.配置文件，例如appsettings.json、secret.json等，默认从Parameters节点获取
     // 3.如果都没有配置，则由Aspire在运行/发布时要求用户输入
-    var username = builder.AddParameter("custom-username");// 创建名为custom-username的参数资源
-    var password = builder.AddParameter("custom-password", secret: true);// 创建名为custom-password的参数资源，并标记为secret参数，Aspire会在Dashboard中隐藏其值
-    var project = builder.AddProject<Projects.AspNetAspire_Api>("project").WithEnvironment("ENV_USERNAME", username);// 把custom-username参数传给project并成为应用的环境变量
+    var username = builder.AddParameter("custom-username").AsOptional();// 创建名为custom-username的参数资源，并是可选的
+    var password = builder.AddParameter("custom-password", secret: true).AsRequired();// 创建名为custom-password的参数资源，并标记为secret参数，Aspire会在Dashboard中隐藏其值，并是必须的
+    var project = builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithEnvironment("ENV_USERNAME", username);// 把custom-username参数传给project并成为应用的环境变量
+    username.Resource.TryGetCurrentValue(out _);// 读取当前参数值，而不会触发交互式输入提示
     password.WithDescription("", enableMarkdown: true);// 给参数增加说明，并指定是否使用markdown格式
     password.WithCustomInput(p => new()
     {
@@ -313,7 +314,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 {
     // 资源注解是一个实现了IResourceAnnotation的接口对象，用于提供额外的Metadata、Configuration和Behavior
     // 一个Resource可以有多个Annotation，aspire中不同的组件都可以读取这些Annotation
-    builder.AddProject<Projects.AspNetAspire_Api>("project").WithUrl("admin", "http://localhost:8080/admin");// Dashboard根据对应的Annotation显示一个管理页面链接
+    builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithUrl("admin", "http://localhost:8080/admin");// Dashboard根据对应的Annotation显示一个管理页面链接
 
     // Deployment Tools，部署工具通过读取Annotation，生成部署所需的基础设施配置
 
@@ -322,7 +323,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     // Testing Infrastructure，测试系统读取Annotation，从而检查Resource是否按照预期进行了配置
 
     // .WithCommand(...)会向Resource添加ResourceCommandAnnotation；.WithUrl(...)会向Resource添加ResourceUrlAnnotation，其他组件则可以读取这些Annotation执行相应行为
-    var resource = builder.AddProject<Projects.AspNetAspire_Api>("resource")
+    var resource = builder.AddDotnetProject("resource", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithCommand("", "", async context => new ExecuteCommandResult { Success = true })
         .WithUrl("");
 
@@ -418,7 +419,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 如果希望显式指定Resource使用ASP.NET Core Development Certificate，可以使用.WithHttpsDeveloperCertificate()（只在Run Mode下生效）
 #pragma warning disable ASPIRECERTIFICATES001
     var certPassword = builder.AddParameter("cert-password", secret: true);
-    var resource1 = builder.AddProject<Projects.AspNetAspire_Api>("resource1").WithHttpsDeveloperCertificate(certPassword);// 如果证书私钥经过加密，还可以提供密码参数
+    var resource1 = builder.AddDotnetProject("resource1", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithHttpsDeveloperCertificate(certPassword);// 如果证书私钥经过加密，还可以提供密码参数
     // 如果不想使用Development Certificate，也可以使用自己的X.509 Certificate
     var certificate = new System.Security.Cryptography.X509Certificates.X509Certificate2("path/to/certificate.pfx", "password");// 加载自己的证书
     resource1.WithHttpsCertificate(certificate, certPassword);// 将证书用于HTTPS Endpoint，同样可以提供密码参数
@@ -505,7 +506,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     var registryRepository = builder.AddParameter("registry-repository");
     var registry = builder.AddContainerRegistry("private-registry", registryEndpoint, registryRepository);// 可定义私有注册中心，只要兼容Docker Registry API即可
     // 部署时，AspNetAspire_Api的容器镜像会被推送到注册中心
-    builder.AddProject<Projects.AspNetAspire_Api>("resource1").WithContainerRegistry(dockerHubRegistry);
+    builder.AddDotnetProject("resource1", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithContainerRegistry(dockerHubRegistry);
 
     // 注册中心通常不允许匿名Push，而身份认证信息应该由部署环境提供而非AppHost（部署环境提前做好docker login...身份认证）
     // 在CI/CD中通过其Secret系统管理用户密码，如以下YAML：
@@ -519,13 +520,13 @@ var builder = DistributedApplication.CreateBuilder(args);
     //   run: aspire do push
     // 对于Azure注册中心ACR（Azure Container Registry），Aspire提供了专用集成
     var environment = builder.AddAzureContainerAppEnvironment("myenv");
-    builder.AddProject<Projects.AspNetAspire_Api>("resource2").WithContainerRegistry(environment);
+    builder.AddDotnetProject("resource2", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithContainerRegistry(environment);
     // ACR已存在，无需Aspire再创建一个新的
     var registryName = builder.AddParameter("registryName");
     var rgName = builder.AddParameter("rgName");
     var acr = builder.AddAzureContainerRegistry("my-acr").PublishAsExisting(registryName, rgName); //告诉Aspire这个ACR已经存在，部署时使用现有资源，而非新建一个ACR
     builder.AddAzureContainerAppEnvironment("env").WithAzureContainerRegistry(acr);
-    builder.AddProject<Projects.AspNetAspire_Api>("resource3").WithContainerRegistry(acr);
+    builder.AddDotnetProject("resource3", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithContainerRegistry(acr);
 #pragma warning restore ASPIRECOMPUTE003
     // 使用命令aspire do push，Aspire会分别构建所有Compute Resource的镜像，生成对应的Tag，把镜像推送到配置好的注册中心，示例结果如下（Pipeline实际上把Build和Push拆成不同步骤）：
     // 16:03:38 (pipeline-execution) → Starting pipeline-execution...
@@ -792,7 +793,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 2.PublishWithContainerFiles：将一个资源容器中的文件复制到另一个资源容器中，作为构建产物（用于发布阶段aspire publish）
     // 一个经典的场景则是把前端嵌入后端，前端开发时独立运行，生产发布时把编译后的静态文件放进后端容器
     var frontend = builder.AddViteApp("frontend", "../frontend");
-    builder.AddProject<Projects.AspNetAspire_Api>("project").PublishWithContainerFiles(frontend, "./wwwroot");
+    builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").PublishWithContainerFiles(frontend, "./wwwroot");
     // 同样可以把前端静态文件放进专门的反向代理容器
     var nginx = builder.AddYarp("gateway").PublishWithStaticFiles(frontend);
     // 默认情况下，Aspire会根据源资源配置的输出路径，从源容器中导出文件，如果希望指定源容器的复制目录文件，可使用.WithContainerFilesSource()
@@ -809,6 +810,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     var pythonApp = builder.AddExecutable("api", "python", ".", "-m", "uvicorn", "main:app", "--reload", "--host", "0.0.0.0", "--port", "8000");// 相当于python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
     // 跟其他资源一样，其依赖Resource的连接信息会通过环境变量传递
     var redis = builder.AddRedis("cache");
+    redis.WithRepl();// 通过Dashboard中的REPL命令打开容器内置的客户端，而不需要在本地机器上额外安装数据库客户端
     pythonApp.WithReference(redis);// Python可以获得ConnectionStrings__cache环境变量
     // 指定环境变量，Python可以获得REDIS_HOST=<Redis host>和REDIS_PORT=<Redis port>
     pythonApp.WithEnvironment(context =>
@@ -829,14 +831,12 @@ var builder = DistributedApplication.CreateBuilder(args);
 {
     // 如果应用是一个终端用户界面（TUI，Terminal User Interface）应用，或者是一个依赖Shell交互的应用，为资源添加.WithTerminal(...)，Aspire会为该资源提供一个交互式终端会话
     // 可以通过Aspire Dashboard或者aspire terminal CLI连接到这个终端，并像在本地终端中一样与应用进行交互
-#pragma warning disable ASPIRETERMINAL001
     var agent = builder.AddExecutable("agent", "my-agent", ".").WithTerminal(options =>
     {
         options.Columns = 120;// Terminal网格的初始列数，默认值120
         options.Rows = 30;// Terminal网格的初始行数，默认值30
-        options.ShowTerminalHost = false;// 是否在Dashboard和CLI的资源列表中显示隐藏的Terminal Host资源，默认false
+        //options.ShowTerminalHost = false;// 是否在Dashboard和CLI的资源列表中显示隐藏的Terminal Host资源，默认false
     });
-#pragma warning restore ASPIRETERMINAL001
     // 应用启动后，可以在Aspire Dashboard中打开该资源的Terminal页面，执行aspire terminal attach agent，就可以像操作本地Shell一样与该应用交互
     // 当资源是一个需要交互操作的程序，而不是普通的后台服务时，可以考虑使用
     // 使用WithTerminal()后，目前版本Aspire会将资源作为一个普通进程运行，而不会自动附加IDE调试器，如果需要调试程序，可从IDE中手动附加
@@ -859,7 +859,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
     // AppHost中的每个<ProjectReference>并不会当成普通的项目引用，Aspire SDK会针对这个项目引用运行代码生成器，生成一个表示该项目的class
     // 该class实现IProjectMetadata，生成的项目元数据会用于填充Projects命名空间
-    builder.AddProject<Projects.AspNetAspire_Api>("api"); //Projects.AspNetAspire_Api就是根据项目引用自动生成的强类型项目元数据，而不是手动填写项目路径
+    builder.AddDotnetProject("api", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj"); //Projects.AspNetAspire_Api就是根据项目引用自动生成的强类型项目元数据，而不是手动填写项目路径
                                                           // 如果只是需要普通的项目引用，无需作为资源进行编排，可以引用时设置：<ProjectReference Include="..\MyProject\MyProject.csproj" IsAspireProjectResource="false" />
 
     // 当AppHost引用项目时，跟根据项目名称生成Projects命名空间中的类型，如Presentation.Api.csproj会生成Projects.Presentation_Api
@@ -987,8 +987,8 @@ var builder = DistributedApplication.CreateBuilder(args);
     builder.AddCustom("customresource").ExcludeFromManifest();// 自定义Resource只用于本地开发，生产部署无需出现
 
     // Resource Relationships，描述Resource之间的自定义关系，Dashboard利用这个关系进行可视化（区别于.WithReference()具有服务发现意义等）
-    builder.AddProject<Projects.AspNetAspire_Api>("project").WithRelationship(customResource, "publishes-to");// .WithRelationship()
-    builder.AddProject<Projects.AspNetAspire_Api>("project").WithChildRelationship(customResource);// .WithChildRelationship()建立父子关系，相关Resource在Dashboard中按照层级组织
+    builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithRelationship(customResource, "publishes-to");// .WithRelationship()
+    builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithChildRelationship(customResource);// .WithChildRelationship()建立父子关系，相关Resource在Dashboard中按照层级组织
 
     //自定义图标，Dashboard中的Resource就会显示为图标，使用的是Fluent UI system icon
     builder.AddCustom("customresource").WithIconName("mail", IconVariant.Regular);// 图标样式模式Filled
@@ -1234,7 +1234,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
     // 除了从Dashboard手动执行命令外，还可以通过ResourceCommandService以编程方式执行命令，如：一个自定义命令需要调用另一个命令、自动化执行某个资源操作等
     // 如果资源有多个Replica，所有Replica会并行执行
-    var project = builder.AddProject<Projects.AspNetAspire_Api>("project")
+    var project = builder.AddDotnetProject("project", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
     .WithReference(cache1)
     .WithReference(cache2)
     .WithCommand("reset-all", "Reset Everything", async (context) =>
@@ -1417,7 +1417,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     {
         client.Timeout = TimeSpan.FromSeconds(30);
     });
-    builder.AddProject<Projects.AspNetAspire_Api>("api")
+    builder.AddDotnetProject("api", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
     .WithHttpCommand(
         path: "/cache/invalidate",// http请求路径
         displayName: "Invalidate cache",
@@ -1460,13 +1460,13 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 默认情况下，Project Resource会根据已有配置确定Endpoint的Host和Port
     // 例如ASP.NET Core项目会通过Kestrel配置、launchSettings.json、Aspire的Endpoint配置来确定Host和Port，并自动显示在Dashboard中
     // 但是可以通过WithEndpoint显式定义Endpoint，Aspire则会根据配置生成默认URL，例如下面的：http://localhost:5000
-    builder.AddProject<Projects.AspNetAspire_Api>("api1")
+    builder.AddDotnetProject("api1", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithEndpoint(
         targetPort: 8080,
         port: 5000,
         name: "http");
     // 使用WithHttpEndpoint()/WithHttpsEndpoint()，则Aspire负责分配Host和Port
-    builder.AddProject<Projects.AspNetAspire_Api>("api2")
+    builder.AddDotnetProject("api2", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithHttpEndpoint()
         .WithHttpsEndpoint();
 
@@ -1479,17 +1479,17 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 2.WithUrlForEndpoint()：修改某个已有Endpoint对应的URL
     // 3.WithUrls()：批量处理资源的多个URL
     // 给资源添加一个名为Admin Portal的自定义URL，路径为/admin，假设API的Endpoint是https://localhost:12345，那么Dashboard中就可以通过入口访问https://localhost:12345/admin
-    builder.AddProject<Projects.AspNetAspire_Api>("api3")
+    builder.AddDotnetProject("api3", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithUrl("/admin", "Admin Portal");
     // 假设api项目已经配置了https的Endpoint，可以通过WithUrlForEndpoint()修改Endpoint对应的URL（对应已经存在的Endpoint，在Dashboard中修改为指向/scalar的快捷入口）
-    builder.AddProject<Projects.AspNetAspire_Api>("api4")
+    builder.AddDotnetProject("api4", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithUrlForEndpoint("https", url =>
         {
             url.DisplayText = "Scalar (HTTPS)";// 设置Dashboard中显示的名称
             url.Url = "/scalar";// 指定URL路径
         });
     // 处理资源的多个URL，如果某个URL没有显示名称，就根据它的Scheme自动生成
-    builder.AddProject<Projects.AspNetAspire_Api>("api4")
+    builder.AddDotnetProject("api4", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithUrls(context =>
         {
             // context.Urls用于访问资源的URL列表
@@ -1789,7 +1789,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     // ReferenceExpression            包含嵌入式引用的组合字符串                  解析为格式化后的实际字符串                  保留格式字符串，以便后续替换
 
     // ReferenceExpression使用示例
-    var api = builder.AddProject<Projects.AspNetAspire_Api>("http");
+    var api = builder.AddDotnetProject("http", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj");
     var ep = api.GetEndpoint("http");
     api.WithEnvironment("HEALTH_URL",
         ReferenceExpression.Create(
@@ -2026,7 +2026,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 1.Publish流程：将参数需求保留在生成的部署产物中，供后续工具或人工提供
     // 2.Deploy流程：Aspire在生成和应用部署时，直接解析所需参数
     var apiKey = builder.AddParameter("apiKey", secret: true);
-    builder.AddProject<Projects.AspNetAspire_Api>("api").WithEnvironment("API_KEY", apiKey);
+    builder.AddDotnetProject("api", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithEnvironment("API_KEY", apiKey);
     // apiKey：AppHost中定义的Aspire参数名称
     // API_KEY：部署后的应用程序接收的环境变量名称
     // Parameters__apiKey：在流水线运行时，可以用于向AppHost提供参数值的环境变量
@@ -2085,7 +2085,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 检查自定义环境名称
     builder.Environment.IsEnvironment("Testing");
     // 应用场景示例
-    builder.AddProject<Projects.AspNetAspire_Api>("api")
+    builder.AddDotnetProject("api", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithEnvironment("ASPNETCORE_ENVIRONMENT", isDevelopment ? "Development" : "Production");
     // 可使用.NET配置系统自动加载appsettings.{environment}.json配置文件机制，为不同环境设置不同参数默认值
 
@@ -2215,13 +2215,13 @@ var builder = DistributedApplication.CreateBuilder(args);
     // 部署容器时，可以自定义容器镜像的名称、标签，以及将镜像推送到镜像仓库的方式
     // 使用WithRemoteImageName和WithRemoteImageTag自定义镜像引用
 #pragma warning disable ASPIREPIPELINES003
-    builder.AddProject<Projects.AspNetAspire_Api>("api")
+    builder.AddDotnetProject("api", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithRemoteImageName("myorg/myapi")// 远程镜像名称设置为myorg/myapi
         .WithRemoteImageTag("v1.0.0");// 远程镜像标签设置为v1.0.0
 
     // 可以使用WithImagePushOptions注册回调，动态配置镜像推送选项
     // 同一个资源可以注册多个回调，这些回调会按照注册顺序依次执行
-    builder.AddProject<Projects.AspNetAspire_Api>("api")
+    builder.AddDotnetProject("api", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithImagePushOptions(context =>
         {
             var imageName = context.Resource.Name.ToLowerInvariant();
@@ -2240,7 +2240,7 @@ var builder = DistributedApplication.CreateBuilder(args);
         "ghcr.io",                           // 仓库地址
         "your-github-username/your-repo"     // 仓库路径
     );
-    builder.AddProject<Projects.AspNetAspire_Api>("api").WithContainerRegistry(registry);
+    builder.AddDotnetProject("api", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj").WithContainerRegistry(registry);
 
     // 在CI/CD中可以通过环境变量灵活配置参数
     var registryEndpoint = builder.AddParameterFromConfiguration("registryEndpoint", "REGISTRY_ENDPOINT");
@@ -2459,7 +2459,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
     // 定义PVC后，需要将其绑定到实际需要挂载它的workload，有两种方式：
     // 1.按名称绑定（workload已经声明了一个volume）：
-    builder.AddProject<Projects.AspNetAspire_Api>("api1")
+    builder.AddDotnetProject("api1", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithVolume("data", "/usr/data", env: "DATA_PATH")
         .WithPersistentVolume(pgData);
     // PostgreSQL提供了WithDataVolume()
@@ -2467,7 +2467,7 @@ var builder = DistributedApplication.CreateBuilder(args);
         .WithDataVolume("pg-data")
         .WithPersistentVolume(pgData);
     // 2.使用挂载路径绑定（workload没有声明volume）：
-    builder.AddProject<Projects.AspNetAspire_Api>("api2")
+    builder.AddDotnetProject("api2", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithPersistentVolume(pgData, "/srv/media");
 
     // 绑定了PVC的workload，在生成Kubernetes资源时会被渲染成StatefulSet而非Deployment
@@ -2481,7 +2481,7 @@ var builder = DistributedApplication.CreateBuilder(args);
     // fsGroup会向Pod中运行的进程添加一个supplementary group，对于支持该功能的volume类型，会指示Kubernetes或CSI driver，让挂载的volume对这个group可访问
     // OnRootMismatch可以避免在volume已经具有预期group时，再进行一次不必要的递归ownership修改
     // 可以通过PublishAsKubernetesService()覆盖这个配置
-    builder.AddProject<Projects.AspNetAspire_Api>("api3")
+    builder.AddDotnetProject("api3", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj")
         .WithPersistentVolume(pgData)
         .PublishAsKubernetesService(resource =>
         {
@@ -2573,8 +2573,8 @@ var builder = DistributedApplication.CreateBuilder(args);
         // 不调用WithTls()则在不启用TLS的情况下部署，Ingress或Gateway只会通过HTTP提供服务
         .WithTls();
 
-    var api = builder.AddProject<Projects.AspNetAspire_Api>("api");
-    var web = builder.AddProject<Projects.AspNetAspire_Api>("web");
+    var api = builder.AddDotnetProject("api", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj");
+    var web = builder.AddDotnetProject("web", @"..\AspNetAspire.Api\AspNetAspire.Api.csproj");
 
     // Ingress的WithPath()，或者Gateway的WithRoute()，可以将特定URL路径的流量转发到Aspire服务
     // 每次调用都会添加一条规则
